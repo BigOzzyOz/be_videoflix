@@ -9,8 +9,6 @@ services:
   redis:
     image: redis:7-alpine
     restart: always
-    ports:
-      - "6379:6379"
     healthcheck:
       test: [ "CMD", "redis-cli", "ping" ]
       interval: 10s
@@ -25,11 +23,10 @@ services:
     command: python manage.py runserver 0.0.0.0:8000
     environment:
       ENV: development
-      REDIS_URL: redis://redis:6379
     volumes:
       - .:/app
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     env_file: .env
     depends_on:
       redis:
@@ -41,10 +38,9 @@ services:
     build:
       context: .
       dockerfile: dockerfile
-    command: python manage.py rqworker default low high --with-scheduler
+    command: sh -c "sleep 5 && python manage.py rqworker default low high --with-scheduler"
     environment:
       ENV: development
-      REDIS_URL: redis://redis:6379
     volumes:
       - .:/app
     env_file: .env
@@ -58,8 +54,8 @@ services:
   mailhog:
     image: mailhog/mailhog
     ports:
-      - "1025:1025"
-      - "8025:8025"
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
 
 volumes:
   postgres_data:
