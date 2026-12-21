@@ -9,14 +9,15 @@ services:
   redis:
     image: redis:7-alpine
     restart: always
-    ports:
-      - "6379:6379"
+    env_file: .env.prod
+    command: sh -c 'exec redis-server --requirepass "$$REDIS_PASSWORD" --timeout 0'
     healthcheck:
-      test: [ "CMD", "redis-cli", "ping" ]
+      test: [ "CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping | grep -q PONG" ]
       interval: 10s
       timeout: 5s
       retries: 5
-    command: redis-server --timeout 0
+    volumes:
+      - redis_data:/data
 
   web:
     build:
@@ -25,13 +26,14 @@ services:
     command: gunicorn core.wsgi:application --bind 0.0.0.0:8002 --workers 3 --timeout 900
     environment:
       ENV: production
-      REDIS_URL: redis://redis:6379
     env_file: .env.prod
     ports:
-      - "8002:8002"
+      - "127.0.0.1:8002:8002"
     depends_on:
-      - db
-      - redis
+      redis:
+        condition: service_healthy
+      db:
+        condition: service_started
     volumes:
       - ./static:/app/static
       - ./media:/app/media
@@ -41,14 +43,15 @@ services:
     build:
       context: .
       dockerfile: dockerfile
-    command: python manage.py rqworker default low high --with-scheduler
+    command: sh -c "sleep 5 && python manage.py rqworker default low high --with-scheduler"
     environment:
       ENV: production
-      REDIS_URL: redis://redis:6379
     env_file: .env.prod
     depends_on:
-      - redis
-      - db
+      redis:
+        condition: service_healthy
+      db:
+        condition: service_started
     restart: always
     volumes:
       - ./static:/app/static
@@ -56,3 +59,4 @@ services:
 
 volumes:
   postgres_data:
+  redis_data:

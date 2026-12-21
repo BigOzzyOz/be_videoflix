@@ -26,8 +26,10 @@ jobs:
       - name: Run tests
         run: |
           python manage.py test
+
   deploy:
     needs: test
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - name: Deploy to Production
@@ -38,8 +40,8 @@ jobs:
           key: ${{ secrets.PROD_SSH_KEY }}
           port: ${{ secrets.PROD_PORT }}
           script: |
+            set -e
             cd /srv/backends/be_videoflix/
-            git pull --rebase
-            docker-compose -f docker-compose.prod.yml up -d --build
-            docker-compose -f docker-compose.prod.yml exec -T web python manage.py makemigrations --noinput
-            docker-compose -f docker-compose.prod.yml exec -T web python manage.py migrate --noinput
+            git pull --ff-only
+            docker compose -f docker-compose.prod.yml up -d --build
+            docker compose -f docker-compose.prod.yml exec -T web python manage.py migrate --noinput
