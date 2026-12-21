@@ -4,7 +4,7 @@ __pycache__/
 *.pyd
 *.sqlite3
 *.log
-.env
+.env*
 /venv
 media/
 staticfiles/
